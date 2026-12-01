@@ -181,14 +181,16 @@ On a laptop, `hermes update` is fine. On a server, keep the previous release ins
 
 ## Compatibility
 
-Checked on 2026-10-23 against Hermes **v0.22.2** source and the **v0.22.5** docs (latest release at the time). In those versions:
+Checked on 2026-12-01 against Hermes **v0.23.5** source (latest release at the time), with notes on what changed since v0.22.5. In v0.23.5:
 
-- `hermes profile create` makes an isolated Hermes home per profile;
-- `gateway.multiplex_profiles` plus `gateway.profile_routes` route chats to profiles; the most specific route wins and unmatched chats stay on `default`; a route to a missing profile is rejected;
+- `hermes profile create` makes an isolated Hermes home per profile. A plain `create` now copies the launch profile's provider keys and model (bot tokens stripped) and reads the default profile's logins; `--no-credentials` and `--isolated-auth` opt out. `--clone-from` copies config, `.env`, `SOUL.md` and skills but leaves bot tokens behind unless you add `--clone-channels`;
+- `gateway.multiplex_profiles` plus `gateway.profile_routes` route chats to profiles; the most specific route wins and unmatched chats stay on `default`; a route to a missing profile is rejected (routing code unchanged since v0.22.5);
 - `slack.channel_prompts` injects per-channel context on every turn;
-- the older `gateway.multiplex_profile_allowlist` key is retired.
+- the older `gateway.multiplex_profile_allowlist` key is retired;
+- `hermes gateway restart` asks before it interrupts live sessions (since v0.22.3), and a restart whose wait runs out leaves the old process running until it is idle (since v0.23.2). See [runtime updates](docs/runtime-updates.md);
+- an agent's question in chat times out after 90 seconds by default (`agent.clarify_timeout`, 3600 in v0.22.5) and an approval after 300 (`approvals.timeout`). If you answer from your phone, raise both in every profile. The v0.23 config migration rewrites a `clarify_timeout` of exactly 3600 to 90, so re-check it after upgrading. A gateway restart drops open prompts.
 
-This was checked by reading source, docs and running this repo's tests. Nothing in this pass changed or exercised a live gateway. Hermes moves fast; check the official docs: [configuration](https://hermes-agent.nousresearch.com/docs/user-guide/configuration), [profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles), [multi-profile gateways](https://hermes-agent.nousresearch.com/docs/user-guide/multi-profile-gateways), [Slack](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/slack), [updating](https://hermes-agent.nousresearch.com/docs/getting-started/updating).
+This was checked by reading source and running this repo's tests. Nothing in this pass changed or exercised a live gateway. Hermes moves fast; check the official docs: [configuration](https://hermes-agent.nousresearch.com/docs/user-guide/configuration), [profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles), [multi-profile gateways](https://hermes-agent.nousresearch.com/docs/user-guide/multi-profile-gateways), [Slack](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/slack), [updating](https://hermes-agent.nousresearch.com/docs/getting-started/updating).
 
 ## Keep private things private
 

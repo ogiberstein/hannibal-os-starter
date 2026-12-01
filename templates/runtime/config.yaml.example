@@ -1,5 +1,5 @@
-# Native Hermes config FRAGMENT, checked against Hermes v0.22.2 source and the
-# v0.22.5 docs (October 2026). Merge it into the DEFAULT profile's existing
+# Native Hermes config FRAGMENT, checked against Hermes v0.23.5 source
+# (December 2026; routing unchanged since v0.22.5). Merge it into the DEFAULT profile's existing
 # config.yaml; do not replace that file. Hermes changes quickly: re-check the
 # official docs before use. Put real IDs only in your private config, never here.
 

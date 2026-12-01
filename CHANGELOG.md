@@ -2,6 +2,17 @@
 
 Public-safe changes to Hannibal OS Starter. Historical entries describe their time; they are not current operating instructions.
 
+## 2026-12-01 — Monthly refresh: Hermes v0.23.5, five skills, safer runtime switch
+
+- Compatibility checked against Hermes v0.23.5 source (README, config fragment, routing docs). Routing code is unchanged since v0.22.5. New notes: a plain `hermes profile create` copies the launch profile's provider keys and reads the default profile's logins (`--no-credentials`, `--isolated-auth` opt out); `gateway restart` asks before interrupting live sessions (since v0.22.3); a restart whose wait runs out leaves the old process running (since v0.23.2); `agent.clarify_timeout` now defaults to 90 seconds, and the v0.23 migration rewrites an exact 3600 to 90.
+- `scripts/hermes-runtime.sh`: if the restart fails or you decline its prompt, both links go back to the release that was live before. New test with stand-in runtimes. The health line now asks for one real message.
+- `docs/runtime-updates.md`: switch when agents are idle and check the gateway's main PID changed; `all` installs no chat adapters, so name each platform's extra; never use `/tmp` itself as a scratch `HERMES_HOME`.
+- `audit-router` 1.1.0: pick depth by how a wrong result fails; Standard depth gets one independent read; a same-model subagent is a separate context, not an independent model; gating audits are saved in the repo.
+- `hermes-build-operations` 1.2.0: protected tests stay byte-identical; mutant runs for test-only findings; headless page checks with real input events; `failure_deliver: local` for status-line cron jobs; a short section on deploys and checks that touch live data.
+- `agent-role-profile-design` 1.1.0: creating the next profile by clone-then-prune, checked against v0.22.5 and v0.23.5; close pilots as decisions; re-check a routed channel after upgrades.
+- `true-stuck-check-reporting` 1.1.0 and `user-interview-operator` 1.1.0: small general rules (stale heartbeats, lagging clones, retired checks, `grep -a` on logs; contact confidentiality, who attends, second-call prep).
+- Not changed: the build guide is still the public edition of private guide v35. The rulebook template (`templates/soul/SOUL.md`) is unchanged in this pass. No live gateway was changed or exercised.
+
 ## 2026-11-01 — Monthly refresh: build guide v35, builder skill, host basics
 
 - Build guide (`docs/claude-hermes-build-loop.md`) is now the public edition of private guide v35 (dated 22 October 2026). New: carry each audit round's findings into the next prompt with a FIXED / NOT FIXED / PARTIALLY FIXED line per finding; a docs check on the brief before round 1; how `display.busy_input_mode` (`interrupt` or `steer`) changes in-thread messages; restate earlier instructions instead of pointing at them; cron status lines for time-boxed live events; reading long threads saved to a file; background Codex runs in the Claude desktop app; `printf '%s'` for hash re-derivation; probe audit models before every audit.

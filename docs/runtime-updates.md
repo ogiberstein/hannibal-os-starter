@@ -17,7 +17,7 @@ On an always-on server, the gateway is how you reach every agent. If an update b
 sudo install -m 0755 scripts/hermes-runtime.sh /usr/local/sbin/hermes-runtime
 ```
 
-Then read the variables at the top and set the ones that differ on your host (`HERMES_RUNTIME_ROOT`, `HERMES_LIVE_LINK`, `HERMES_RESTART_CMD`, `HERMES_HEALTH_CMD`, `HERMES_EXTRAS`).
+Then read the variables at the top and set the ones that differ on your host (`HERMES_RUNTIME_ROOT`, `HERMES_LIVE_LINK`, `HERMES_RESTART_CMD`, `HERMES_HEALTH_CMD`, `HERMES_EXTRAS`). The `all` extra does not include chat adapters (checked in v0.22.5 and v0.23.5), so keep one extra per chat platform you use in `HERMES_EXTRAS`: `slack`, `telegram` or `discord`.
 
 ## One-time setup
 
@@ -49,14 +49,17 @@ hermes-runtime status
 
 After a switch, send one real message to the bot and check the reply arrives. A healthy service is not the same as a working chat.
 
+If you decline the restart prompt, nothing restarts and the script puts both links back. If the restart itself fails, the script also puts the links back, but the gateway may be stopped: check `systemctl status hermes-gateway.service` before you retry.
+
 ## Before you switch
 
 - **Run it from an SSH shell.** Never ask an agent to restart the gateway it is answering through.
+- **Switch when the agents are idle.** From v0.22.3, `hermes gateway restart` lists live sessions and asks before it interrupts them. With no terminal it refuses unless you pass `--yes`. From v0.23.2, if work is still running when the restart's wait runs out, the old process stays up and restarts itself on the new code once idle. The service looks healthy while it still runs the old code, so check that its main PID changed (`systemctl show -p MainPID hermes-gateway.service`).
 - **Read the release notes.** Look for config migrations. A new release may rewrite settings in every profile's `config.yaml` on first start. If you want to keep your current values, back up each profile's `config.yaml` first and diff it after the switch.
 - **Back up the session database once** before a major version. Newer releases may migrate it on first start. Check the notes for whether the previous release can still read it.
 - **Restart anything else that runs Hermes code** (desktop backends, long-running CLI sessions). They keep old code in memory.
 - **Check your MCP tools after every restart.** Ask the agent to list them, or check the gateway log. On v0.22.x a missing MCP dependency is logged only at debug level, so a gateway can come back healthy with no MCP tools.
-- **Experiment in a separate runtime copy, not only a separate `HERMES_HOME`.** On v0.22.2 a `hermes` command run under a scratch home can still write dependency state for the shared install. The next gateway restart may then load a reduced environment, for example without MCP ([upstream issue #143259](https://github.com/NousResearch/hermes-agent/issues/143259), open when this was written). Use `hermes-runtime install` into a scratch `HERMES_RUNTIME_ROOT` for plugin or config experiments.
+- **Experiment in a separate runtime copy, not only a separate `HERMES_HOME`.** On v0.22.2 a `hermes` command run under a scratch home can still write dependency state for the shared install. The next gateway restart may then load a reduced environment, for example without MCP ([upstream issue #143259](https://github.com/NousResearch/hermes-agent/issues/143259), still open on 1 December 2026). Use `hermes-runtime install` into a scratch `HERMES_RUNTIME_ROOT` for plugin or config experiments. Give any scratch `HERMES_HOME` its own new folder (for example from `mktemp -d`), never `/tmp` itself or another shared folder: Hermes makes its home owner-only (`0700`), and a `/tmp` at `0700` breaks package updates.
 - **Keep one previous release.** Delete older folders by hand once the new one has run for a few days.
 
 ## What the install step does

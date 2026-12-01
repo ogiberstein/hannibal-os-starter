@@ -1,7 +1,7 @@
 ---
 name: hermes-build-operations
 description: "Use when Hermes receives, runs, resumes, or hands back a build that an orchestrator (such as Claude Code) dispatched over Slack. Builder-side contract: scope, commit and push per item, continuation triggers, mid-run thread posts, and the approvals Hermes cannot grant itself."
-version: 1.1.0
+version: 1.2.0
 author: Hannibal OS Starter
 license: MIT
 metadata:
@@ -49,7 +49,12 @@ The orchestrator-side rules live in the companion guide
 4. **Stay inside the brief.** Respect acceptance criteria, non-goals, stop
    conditions, credential boundaries, and the list of sanctioned test-pin
    changes. No schema or dependency change the brief does not name. No env,
-   credential, or forbidden files.
+   credential, or forbidden files. An existing test the brief protects stays
+   byte-identical: if the brief says it "gains" a case, add a new test method,
+   and check that `git diff origin/main -- tests/ | grep '^-' | grep -v '^---'`
+   prints nothing. If you split, merge or rename a test the brief names, list
+   old name to new names in the pull-request notes. The auditor checks the
+   brief's test names one by one.
 5. **Commit per item. Push after each commit.** Pushes are the progress signal
    the orchestrator watches, and pushed work survives a dead session.
 6. **Run the repo's gates before each push where practical.** Report exact
@@ -97,7 +102,19 @@ The orchestrator-side rules live in the companion guide
     deploy and handback steps.
   - Prove each new test fails on the old code before you commit it, for
     example `git stash push <fixed file>`, run the test, `git stash pop`, run
-    it again.
+    it again. Or extract the audited tip once
+    (`git archive <tip> src tests | tar -x -C <scratch>/base`) and run the new
+    test against that code (FAILED) and the fix (OK).
+  - A test-only finding ("no test protects X") is proved with a mutant. Copy
+    the source to a scratch directory, apply the mutation the finding names
+    (assert exactly one match), and run the affected tests twice: with the
+    audited tip's test files (`git show <tip>:tests/<file>`) and with the new
+    ones. Post one line per mutant: `old: OK | new: FAILED (<tests>)`. The
+    worktree is never touched. If a tests-only round needs a change outside
+    the tests, stop and say so.
+  - Page fixes: write the round's page steps in one driver file and run it on
+    the untouched tip before the first edit (each case should fail), then
+    after each fix commit (that case turns green).
   - If a finding's literal reproduction passes on the old code, do not claim
     it failed. Find the mechanism the finding names, build a deterministic
     reproduction, and fix that. Say plainly in the handback which case
@@ -135,7 +152,9 @@ The orchestrator-side rules live in the companion guide
   goes in the per-build directory. Set `deliver` explicitly to
   `slack:<channel_id>:<thread_ts>`: a job created from a thread can record
   its origin without the thread, so the default delivery posts in the
-  channel. Check the job's `origin` and `deliver` after creating it.
+  channel. Set `failure_deliver` to `local` so a failed tick never posts an
+  error into the live thread (checked in Hermes v0.22.5 and v0.23.5). Check
+  the job's `origin` and `deliver` after creating it.
   Overwrite the status file at each step (`item N | <doing what>`). Remove
   the job and its script when the brief says, and at handback.
 - Do not use `cronjob run` on that job for one-off posts. Each run sends a
@@ -157,13 +176,57 @@ often returns as P1 on small services:
   escaping as a dropped connection instead of a 4xx;
 - exceptions that leave the handler without a 500 and a one-line log;
 - auth-gate tests that count verifier calls but never check the reply;
+- scoped writes that cascade to rows outside the caller's scope (read every
+  row the write can touch, under the lock, before writing);
+- a listen backlog too small for the concurrency tests;
 - fail-closed branches no test forces;
 - tests that still pass with the feature removed (remove the rule, run
-  the test, confirm it fails, restore it).
+  the test, confirm it fails, restore it). Common causes: replies asserted
+  by status or one field instead of whole, as a literal; an equality guard
+  whose fixtures always change two fields together; two sides asserted only
+  equal to each other; ordered validation rules with no input that breaks
+  both.
 
 For a web page, `curl` proves only that the file is served. Drive the page
-in a headless browser through the brief's steps, and report that as an extra
-check beyond the brief.
+in a headless browser through the brief's steps (for example Chromium over
+the DevTools protocol with `--remote-debugging-pipe`, so no port opens). Use
+real mouse, key and touch events, not `element.click()`; cover a phone and a
+desktop width; after each step read what the server saved, not only what
+the page drew; end with a check for page exceptions. Wrap `fetch` so the test
+can record, hold, fail or answer (for example 401) the page's requests:
+holding one makes "within one round trip" races deterministic. Look for an
+edit lost to a redraw, an error drawn late, duplicate queued writes, and
+optimistic state left after a 401. Report it as an extra check beyond the
+brief; it does not replace the owner's device checks.
+
+## Live data: deploys and acceptance checks
+
+When a deploy item migrates a live database, or an acceptance check needs a
+credential, live rows or the public address, the thread, the pull request
+and the logs carry only counts, booleans, ids and status codes.
+
+- Dry-run the migration on a scratch copy of the live database, run the
+  brief's comparison script on it, then delete the copy: it holds real data.
+- Check every stop condition before you stop anything: branch tip equals the
+  go-ahead SHA, serving checkout clean, backup path free, services active.
+  Then stop the writers, back up (never overwrite an existing backup), check
+  out the item's SHA, migrate, compare, start. If the comparison fails, leave
+  the services stopped; a restore is the owner's call.
+- Comparison scripts open both files read-only, compare tables by column
+  name (not position), and print fixed lines only (`<table> equal: True`,
+  counts, `integrity: ok`).
+- A check that needs a credential makes its own short-lived token inside
+  one script's `try`, and revokes it and deletes the file in `finally`.
+  Never use the owner's token. Read the public address inside the script,
+  never on a command line.
+- Secret leak scans do not know the app's data. When the brief says "no real
+  data", also scan the diff, commit messages and pull-request body for any
+  live value (read from the database read-only), printing booleans only.
+  Doc examples written from the brief's walkthrough can contain a real
+  record's text; swap in seed data.
+- When the orchestrator reports the merge, verify it on GitHub first. Then
+  move the serving checkout back to `main`, rerun the same checks, remove the
+  worktree and helper scripts, and keep every backup.
 
 ## Approvals you cannot grant yourself
 

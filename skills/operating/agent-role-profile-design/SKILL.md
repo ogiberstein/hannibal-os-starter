@@ -1,7 +1,7 @@
 ---
 name: agent-role-profile-design
 description: Use when deciding which agent roles deserve their own Hermes profile, re-baselining a role catalog after an upgrade, or planning a first profile pilot and chat routing. Favors the smallest profile set that improves real owner outcomes.
-version: 1.0.0
+version: 1.1.0
 author: Hannibal OS Starter
 license: MIT
 metadata:
@@ -35,8 +35,8 @@ outcomes. Do not fill out a role catalog for symmetry.
   domain profile.
 - Picking the first profile pilot and its owner journey.
 
-Not for routine profile creation after the role model is approved. Use the
-Hermes docs for the mechanics.
+Not for routine profile creation after the role model is approved. For the
+mechanics, see "Creating the next profile" below and the Hermes docs.
 
 ## Required posture
 
@@ -54,6 +54,10 @@ Hermes docs for the mechanics.
    the failure it prevents.
 5. **Bound the investigation.** One inspection and one synthesis are usually
    enough. Reopen only for a reproduced blocker or a material change in risk.
+6. **Close pilots as decisions.** Once the review has run and the owner picks
+   `keep`, `adjust once` or `delete`, that is the verdict. Update the
+   decision and status docs, remove the one-shot review job, and stop. A
+   successful pilot does not authorize the next profile.
 
 ## What a Hermes profile is (and is not)
 
@@ -68,7 +72,10 @@ Check these against your installed version before relying on them.
 - **Clone options copy more than you might expect.** In recent releases
   `--clone` copies `config.yaml`, `.env` (your secrets), `SOUL.md`, skills,
   plugins and the curated memory files; `--clone-all` copies nearly
-  everything except history and cron jobs. Prefer selective inheritance
+  everything except history and cron jobs. Both leave messaging bot tokens
+  and allowlists behind unless you add `--clone-channels`. In v0.23.5 even a
+  plain `create` copies the launch profile's provider keys and model (bot
+  tokens stripped); `--no-credentials` skips that. Clone, then prune
   (below).
 - **Routing chats to profiles:** set `gateway.multiplex_profiles: true` on the
   default profile, then list `gateway.profile_routes`. Each route matches a
@@ -240,14 +247,43 @@ observed defect`, or `delete`. Do not start the next profile until then.
    question (is `default` the chief of staff, or the fallback?).
 5. No implementation plan until the role model and first profile are agreed.
 
+## Creating the next profile
+
+Use after the role and pilot are agreed. Flags and copy behaviour below were
+checked against the Hermes source at v0.22.5 and v0.23.5; run
+`hermes profile create --help` on your version before relying on them.
+
+1. **Decide the role first** with this skill: one journey, one pilot, one
+   stopping rule.
+2. **Clone from the closest profile:**
+   `hermes profile create <name> --clone-from <closest profile> --description "<what it is for>"`.
+   `--clone-from` implies `--clone` (see above): no sessions or cron jobs
+   come with it. `--no-alias` skips the wrapper script. `--no-skills` cannot
+   be combined with any clone option. A running multiplexing gateway starts
+   serving the new profile at once (both versions notify it), so do step 3
+   straight away.
+3. **Prune what should not carry over:** keys and tokens in `.env` the role
+   should not hold, auth state, cron jobs, and memory entries or skills that
+   belong to the source role. In v0.23.5 a profile without its own
+   `auth.json` reads the default profile's logins; `--isolated-auth` copies
+   them once instead. Check before you claim credential isolation.
+4. **Route it, only if it gets a channel:** one `gateway.profile_routes`
+   entry, plus a channel prompt if the channel needs standing context.
+   Routes are read when the gateway starts, so plan one restart (traps 6
+   and 7 below).
+5. **Confirm with a fresh top-level message** in that channel, not a reply
+   in an old thread, and check the answer came from the new profile. Until
+   then the route is prepared, not live.
+
 ## Implementation traps
 
 Use only after the pilot is approved.
 
-1. **Selective inheritance over cloning.** Create the profile, then copy only
-   what is worth inheriting: `SOUL.md`, chosen skills, curated durable memory
-   and non-secret config. Start with fresh sessions. Do not copy `.env`,
-   auth files, state databases, cron jobs, sessions or platform tokens.
+1. **Clone, then prune.** Inherit only what is worth inheriting: `SOUL.md`,
+   chosen skills, curated durable memory and non-secret config. Start with
+   fresh sessions. Remove from the clone any `.env` keys, auth files, state
+   databases, cron jobs, sessions or platform tokens the role should not
+   have.
 2. **Set role policy in the profile config:** working directory, task-board
    dispatch off unless in scope, approval-sensitive actions kept manual,
    shared secret references removed.
@@ -282,6 +318,20 @@ Use only after the pilot is approved.
   default. It must justify itself against current assets and failure costs.
 - Letting the chief of staff become an infrastructure maximizer. Stewardship
   includes deleting and stopping.
+- Reaching for a runtime patch to give routed channels project context. A
+  route plus `SOUL.md` guidance, and if needed a channel prompt, covers it.
+  Before you restore or port a local overlay, write in one line what it adds
+  beyond native config.
+- Proposing a heavier repair the moment a hidden blocker appears. First say
+  what is live, what is only staged, whether the runtime was touched and
+  which channels are affected. Then offer the native or simplest option.
+  Ask the owner before anything unusual, and avoid shortcuts that block
+  future upgrades.
+- Treating owner approval as executor approval. A clear chat instruction can
+  authorize a route change or restart, but the host may still ask for its
+  own time-limited confirmation. If that is denied or times out, the action
+  did not run: do not retry or route around it, and do not call it live
+  until the owner asks again.
 
 ## Verification checklist
 
@@ -295,4 +345,6 @@ Use only after the pilot is approved.
 - [ ] The pilot has one role, one journey, evidence, rollback and a stopping rule.
 - [ ] Task boards, dashboards, credentials, routes and extra profiles stay out
       unless the chosen journey needs them.
+- [ ] After a Hermes upgrade, a routed channel (not only the DM) was
+      re-checked with a fresh message.
 - [ ] Only one material decision question is asked at a time.

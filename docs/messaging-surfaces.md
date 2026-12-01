@@ -22,7 +22,7 @@ gateway:
 
 Merge this into the default profile's existing `config.yaml`; do not replace a working configuration wholesale. Use raw IDs only in private local config. Do not put them in this repo, screenshots, issues, logs, or support messages.
 
-Every route target must exist. In Hermes v0.22.x a route that names a missing profile rejects that chat's messages instead of falling back to `default`. The older `gateway.multiplex_profile_allowlist` key is retired; to stop serving a profile, park it (`hermes -p <name> gateway stop`) or delete it.
+Every route target must exist. In Hermes v0.22.x and v0.23.5 a route that names a missing profile rejects that chat's messages instead of falling back to `default`. The older `gateway.multiplex_profile_allowlist` key is retired; to stop serving a profile, park it (`hermes -p <name> gateway stop`) or delete it.
 
 For per-channel project context without a separate profile, use `slack.channel_prompts` (see `templates/runtime/config.yaml.example`). Point each prompt at the repo's `STATUS.md` and `BRIEF.md` rather than copying state into config.
 

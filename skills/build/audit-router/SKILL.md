@@ -1,7 +1,7 @@
 ---
 name: audit-router
 description: "Use when the user explicitly asks for an audit, review, CTO or paranoid pass, adversarial or red-team review, stage gate, or ship-readiness verdict. Picks the audit class, depth, evidence bar, and verdict format. Defaults to MVP depth."
-version: 1.0.0
+version: 1.1.0
 author: Hannibal OS Starter
 license: MIT
 metadata:
@@ -16,7 +16,9 @@ Use this skill only when someone explicitly asks for an audit, review, CTO
 pass, paranoid or adversarial review, red-team, stage gate, or ship-readiness
 verdict. An ordinary "is it done?" or "is it fixed?" gets one direct check,
 not this router. If a readiness claim touches a full-rigour domain (see
-below) and nobody asked for an audit, offer one in a single line.
+below) and nobody asked for an audit, offer one in a single line. Deciding
+whether to adopt an external repo, framework or practice is a comparison, not
+an audit.
 
 The router decides three things before any reading starts: how deep to go,
 which audit class applies, and what evidence a verdict needs.
@@ -42,14 +44,19 @@ irreversible deletion, production deploys and migrations.
 
 ## Step 1: pick the depth
 
-Choose the smallest depth that can answer the question honestly.
+Decide by how a wrong result would fail, not by how important the work
+feels. Choose the smallest depth that can answer the question honestly.
 
-| Depth | Use for | What it means |
+| Depth | Use when | What it means |
 |---|---|---|
-| **MVP** (default) | MVPs, experiments, internal tools, personal systems | Inspect the directly relevant artifact. Run the one check that decides it. Blockers only, plus a one-line list of the rest. One pass. |
-| **Standard** | Code or plans other people or external users depend on | Read the context and the diff. Run the feasible checks. "No PASS without evidence" applies from here up. |
-| **Paranoid** | Explicit paranoid/CTO/red-team request, or non-trivial behaviour in a full-rigour domain | Full attack checklist, explicit failure modes, an independent reviewer where practical. |
-| **Production-blocking** | Live money, user data, credentials, destructive actions, production deploys | Runtime truth, a tested rollback path, and explicit human approval before any risky side effect. |
+| **MVP** (default) | A wrong result fails loudly where it is made: a test, a build, the page or output in front of you. Most MVPs, internal tools and personal systems. | Inspect the directly relevant artifact. Run the one check that decides it. Blockers only, plus a one-line list of the rest. One pass. |
+| **Standard** | A wrong result fails silently somewhere else (another service, a later job, a downstream decision), or other people depend on the code or plan | Read the context and the diff. Run the feasible checks. Get one independent read from a fresh-context reviewer that did not write the work. "No PASS without evidence" applies from here up. |
+| **Paranoid** | A wrong result fails silently on money, credentials, customer or user data, legal exposure, or a contract external users depend on. Also any explicit paranoid/CTO/red-team request. | Full attack checklist, explicit failure modes, an independent reviewer (see below). |
+| **Production-blocking** | Live money, production deploys, destructive or irreversible actions, credentials, however they fail | Runtime truth, a tested rollback path, and explicit human approval before any risky side effect. |
+
+Your own agent runtime (for example the Hermes gateway) is shared
+infrastructure: require a fast rollback for runtime changes, but audit them at
+MVP or Standard depth unless the operator asks for more.
 
 If you cannot tell whether the user wants more than MVP, ask in one line.
 
@@ -175,7 +182,8 @@ the owner accepts them with a stated mitigation.
   new blocker. If a finding flips back to a position it already held on
   unchanged code, stop and hand the open findings to the owner.
 - If the user says the review is taking too long, treat that as a scope
-  correction. State the decision status first, then offer a bounded close.
+  correction. State the decision status first, own the scope growth, and
+  offer a bounded close. Do not defend the work with test counts.
 
 ## Decision truth probe
 
@@ -188,6 +196,7 @@ security claims, customer-facing claims), ask before approving:
 4. Would a cheaper prerequisite improve that truth more than this task?
 
 Scaling, automating, or packaging on top of weak truth is at least a HIGH.
+Recommend fixing the truth first.
 
 ## Attack checklist
 
@@ -211,15 +220,18 @@ from the `claude-thinking-skills` pack fit here.
 
 ## Independent reviewers
 
+- A subagent on the same model is a separate context, not an independent
+  model: a second read, not a different mind. Say which you used. For
+  full-rigour work, use a different model family when one is available.
 - An external model or agent audit is evidence, not proof. Save its output.
   Spot-check its top claims against the repo or runtime before you report
   them as verified.
 - Freeze and name the snapshot (commit SHA) before the reviewer starts. Do not
   edit reviewed files while it runs. Reconcile each finding against the
   current head afterwards.
-- Do not sign off while an independent review is still pending. If it lands
-  after sign-off and finds a defect, retract the sign-off in writing, add a
-  failing test per gap, fix, and re-run the full gate.
+- Do not push or sign off while an independent review is still pending. If
+  it lands after sign-off and finds a defect, retract the sign-off in
+  writing, add a failing test per gap, fix, and re-run the full gate.
 - When you hand an audit to a fresh session, write a self-contained prompt:
   repo and exact commit, the decision it gates, the invariants, allowed
   checks, credential limits, and the verdict format below.
@@ -252,7 +264,9 @@ PASS / PASS WITH RISKS / FAIL / INCONCLUSIVE
 - ...
 ```
 
-Keep chat summaries short. Put long reports in a file and link it.
+Keep chat summaries short. Put long reports in a file and link it. An
+audit that gates a deploy or a close decision belongs in the repo (for
+example `docs/reviews/`), not only in chat.
 
 ## Pitfalls
 

@@ -1,7 +1,7 @@
 ---
 name: true-stuck-check-reporting
 description: Use when a scheduled or ad-hoc status pass must report only work that is truly stuck. Separates real execution blockers from waiting states, owner actions, intentional holds and stale docs, and returns a minimal report.
-version: 1.0.0
+version: 1.1.0
 author: Hannibal OS Starter
 license: MIT
 metadata:
@@ -133,6 +133,10 @@ Each rule is followed by why it exists.
 - During the running check, `next_run_at` may already have advanced while
   `last_run_at` still shows the previous run. *Why: that is normal
   persistence timing, not a stuck job.*
+- A stale heartbeat or diagnostic timestamp alone does not prove an outage
+  when newer real traffic exists (for example, messages handled in the last
+  few minutes of the gateway log). *Why: the traffic is the outcome; the
+  heartbeat is a proxy.*
 - When reproducing a failure in your own shell, check `PATH` first. A missing
   toolchain in a non-login shell is your probe's problem, not the project's.
 
@@ -154,6 +158,9 @@ Each rule is followed by why it exists.
 - Recent scoped commits plus a changing working tree are positive evidence
   that work is happening, even if the branch has diverged or summaries are
   old. *Why: divergence and dirty files are not blockers.*
+- A drift or parity check that compares live config with a local clone
+  reports false drift when the clone lags. Fetch first, or rerun it against
+  the `origin/main` copy, before calling it drift.
 - Treat a same-day portfolio snapshot as a starting point. Re-check the repo,
   PR and CI state before repeating an exception. If the fix is merged and
   green and only owner approval for a production step remains, exclude it.
@@ -176,17 +183,24 @@ Each rule is followed by why it exists.
 - A successful backup does not prove restore readiness. Verify both
   separately. A readiness failure caused only by another process owning a
   worktree right now is transient, not stuck.
+- If a recorded decision has retired a check, backup path or verifier, do
+  not run or retry it and do not report its failure. Judge against the
+  mechanism the current `STATUS.md` or decision log names. *Why: a retired
+  check keeps failing and becomes a standing false alarm.*
 
 **Probing**
 
 - Read a verifier's accepted arguments before running it. If it exits
   nonzero with no clear error, run the named sub-check directly.
-- Take endpoint names from the newest repo docs or config. A 404 from a
-  retired alias is a probe error, not an outage.
+- Take endpoint names and health paths from the newest repo docs or config.
+  A 404 from a retired alias or a guessed path (for example `/health` on a
+  service that serves `/healthz`) is a probe error, not an outage.
 - Healthy runtime plus current implementation activity outweighs older
   `blocked` headings about sign-off, sharing, deploy or quality gates.
 - If a terminal guard blocks a quick `curl`, use a read-only browser or API
   fetch of the same URL. Do not fall back to stale docs.
+- Hermes logs (`$HERMES_HOME/logs/agent.log`) can contain binary bytes. Use
+  `grep -a` so matches are not hidden behind "binary file matches".
 - Browser probes share one page. Serialize each navigate-then-read pair;
   parallel navigations can overwrite each other.
 

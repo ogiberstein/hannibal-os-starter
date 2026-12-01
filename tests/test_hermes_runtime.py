@@ -90,6 +90,21 @@ class HermesRuntimeScriptTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("rollback", result.stderr)
 
+    def test_declined_or_failed_restart_puts_links_back(self):
+        self.env["HERMES_RESTART_CMD"] = "false"
+        result = self.run_script("switch", "v1.1.0", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("put back", result.stderr)
+        self.assertEqual(os.path.realpath(self.live), str(self.old))
+        self.assertFalse(os.path.lexists(self.root / "previous"))
+        # With a previous runtime already recorded, a failed rollback keeps both links as they were.
+        self.env["HERMES_RESTART_CMD"] = f"echo restart >> {self.restarts}"
+        self.run_script("switch", "v1.1.0")
+        self.env["HERMES_RESTART_CMD"] = "false"
+        self.assertNotEqual(self.run_script("rollback", check=False).returncode, 0)
+        self.assertEqual(os.path.realpath(self.live), str(self.new))
+        self.assertEqual(os.path.realpath(self.root / "previous"), str(self.old))
+
     def test_status_lists_runtimes(self):
         out = self.run_script("status").stdout
         self.assertIn("v1.0.0", out)

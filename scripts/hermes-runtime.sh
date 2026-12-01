@@ -67,12 +67,23 @@ flip_and_restart() {  # NEW_DIR [--dry-run]
   echo "switch to: $new"
   [[ "$dry" == "--dry-run" ]] && { echo "(dry run: nothing changed)"; return; }
   smoke "$new"
+  local old_prev=""
+  [[ -L "$PREVIOUS" ]] && old_prev=$(readlink "$PREVIOUS")
   ln -sfn "$cur" "$PREVIOUS.tmp" && mv -Tf "$PREVIOUS.tmp" "$PREVIOUS"
   ln -sfn "$new" "$LIVE.tmp" && mv -Tf "$LIVE.tmp" "$LIVE"
   log "symlink flipped; restarting: $RESTART_CMD"
-  bash -c "$RESTART_CMD"
+  if ! bash -c "$RESTART_CMD"; then
+    # Recent releases ask before interrupting live sessions and refuse with no terminal.
+    # If the restart is declined or fails, put both links back to match the running code.
+    ln -sfn "$cur" "$LIVE.tmp" && mv -Tf "$LIVE.tmp" "$LIVE"
+    if [[ -n "$old_prev" ]]; then ln -sfn "$old_prev" "$PREVIOUS.tmp" && mv -Tf "$PREVIOUS.tmp" "$PREVIOUS"
+    else rm -f "$PREVIOUS"; fi
+    die "restart failed or was declined; links put back to $cur. Check the gateway is running."
+  fi
   while (( waited < HEALTH_WAIT_S )); do
-    if bash -c "$HEALTH_CMD" >/dev/null 2>&1; then log "healthy on $new"; return; fi
+    if bash -c "$HEALTH_CMD" >/dev/null 2>&1; then
+      log "service healthy on $new; send one real message to confirm the new code answers"; return
+    fi
     sleep 5; waited=$((waited + 5))
   done
   die "not healthy after ${HEALTH_WAIT_S}s; roll back with: hermes-runtime rollback"

@@ -1,7 +1,7 @@
 ---
 name: user-interview-operator
 description: Use when running or synthesizing user or customer discovery interviews, or validating pain, willingness to pay and adoption risk before building. Neutral one-question-at-a-time probing, evidence tagging and a decision-ready summary.
-version: 1.0.0
+version: 1.1.0
 author: Hannibal OS Starter
 license: MIT
 metadata:
@@ -56,6 +56,36 @@ Not for: gathering requirements from the owner about what to build. Use
 4. **Separate facts from interpretations.**
 5. **Tag confidence explicitly** (High / Medium / Low) on every claim.
 6. **End with decision implications, not generic takeaways.**
+7. **Do not carry one contact's details into another call.** When two
+   contacts share a company or topic, ask the second one neutral questions
+   ("Do you know the team that owns X?"). People speak on trust, and what one
+   said can reach the other.
+
+## Who attends
+
+- For warm intros (a friend of the team, a family contact) and other
+  non-buyer contacts, default to one interviewer. Several people on one call
+  can make a friendly contact guarded, and they may ask for a one-to-one
+  instead.
+- Bring more people for buyer calls or technical deep dives, where the extra
+  expertise is the point.
+
+## Second call with the same contact
+
+Build the prep from the previous call note, not from scratch:
+
+- **What we owed them:** each promised email, document or demo, and whether
+  it was sent. If nobody recorded it, say so; it is the first thing they will
+  ask.
+- **What they offered:** each intro or detail, with the specific ask that
+  closes it (stage, tool in use, budget owner, the named person).
+- **Planned questions that were not asked** last time.
+- **One real example** of any idea they raised themselves, so it becomes
+  testable.
+- **Lines to avoid:** claims from the last call that were wrong or need
+  fixing before reuse (data handling, integrations, numbers).
+
+Keep it to about five bullets the interviewer can read just before the call.
 
 ## Interview flow
 

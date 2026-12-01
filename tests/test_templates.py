@@ -2,8 +2,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECKED_SOURCE = "v0.22.2"
-CHECKED_DOCS = "v0.22.5"
+CHECKED_SOURCE = "v0.23.5"
+PREVIOUS_CHECK = "v0.22.5"
 
 
 class TemplateTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class TemplateTests(unittest.TestCase):
             "gateway.profile_routes",
             "slack.channel_prompts",
             CHECKED_SOURCE,
-            CHECKED_DOCS,
+            PREVIOUS_CHECK,
             "Nothing in this pass changed or exercised a live gateway.",
             "https://hermes-agent.nousresearch.com/docs/user-guide/profiles",
             "https://github.com/ogiberstein/hannibal-os-starter.git",
